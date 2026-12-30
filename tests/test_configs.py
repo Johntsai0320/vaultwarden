@@ -37,12 +37,16 @@ class VaultwardenConfigTests(unittest.TestCase):
         self.assertEqual(vw["memswap_limit"], "384m")
         self.assertEqual(vw["logging"]["driver"], "json-file")
         self.assertIn("./data:/data", vw["volumes"])
-        self.assertIn("${VAULTWARDEN_BIND_IP:-0.0.0.0}:${VAULTWARDEN_PORT:-8200}:80", vw["ports"])
+        self.assertIn("${VAULTWARDEN_BIND_IP:-127.0.0.1}:${VAULTWARDEN_PORT:-8200}:80", vw["ports"])
+        self.assertIn("SIGNUPS_ALLOWED=${SIGNUPS_ALLOWED:-false}", vw["environment"])
+        self.assertIn("INVITATIONS_ALLOWED=${INVITATIONS_ALLOWED:-false}", vw["environment"])
+        self.assertIn("no-new-privileges:true", vw.get("security_opt", []))
         self.assertEqual(vw["healthcheck"]["test"], ["CMD", "/healthcheck.sh"])
 
         bk = services["backup"]
         self.assertEqual(bk["image"], "${BACKUP_IMAGE:-ghcr.io/ttionya/vaultwarden-backup:latest}")
         self.assertEqual(bk["container_name"], "vaultwarden-backup")
+        self.assertIn("no-new-privileges:true", bk.get("security_opt", []))
         self.assertEqual(bk["mem_limit"], "384m")
         self.assertEqual(bk["memswap_limit"], "512m")
         self.assertEqual(bk["logging"]["driver"], "json-file")
@@ -51,6 +55,13 @@ class VaultwardenConfigTests(unittest.TestCase):
         self.assertIn("./data:/bitwarden/data", bk["volumes"])
         self.assertIn("./backups:/backups", bk["volumes"])
         self.assertIn("./rclone:/config/rclone", bk["volumes"])
+
+    def test_github_actions_pinned_to_sha(self):
+        ci_text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        uses_entries = re.findall(r"uses:\s*(\S+)", ci_text)
+        self.assertGreater(len(uses_entries), 0)
+        for entry in uses_entries:
+            self.assertRegex(entry, r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+@[0-9a-f]{40}$")
 
     def test_compose_env_variables_documented_in_env_example(self):
         compose_text = (REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8")
