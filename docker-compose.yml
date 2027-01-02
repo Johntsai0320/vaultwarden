@@ -35,6 +35,14 @@ services:
       - SHOW_PASSWORD_HINT=${SHOW_PASSWORD_HINT:-false}
       # 現代 Vaultwarden 預設已於 Port 80 (/notifications/hub) 啟用 WebSocket 即時同步
       - ENABLE_WEBSOCKET=true
+      # DS718+（2GB RAM、純 HDD）效能調校：降低日誌量以減少磁碟寫入
+      - LOG_LEVEL=${LOG_LEVEL:-warn}
+      - EXTENDED_LOGGING=${EXTENDED_LOGGING:-true}
+      # SQLite 連線池上限與取得連線逾時秒數（預設 10 條連線對個人使用過多，浪費記憶體）
+      - DATABASE_MAX_CONNS=${DATABASE_MAX_CONNS:-4}
+      - DATABASE_TIMEOUT=${DATABASE_TIMEOUT:-30}
+      # Rocket HTTP worker 執行緒數（預設為 CPU 核心數 x2；限縮以配合 256m 記憶體上限）
+      - ROCKET_WORKERS=${ROCKET_WORKERS:-2}
     volumes:
       # 持久化儲存 Vaultwarden 資料庫 (db.sqlite3)、RSA 金鑰、附件與設定
       - ./data:/data
